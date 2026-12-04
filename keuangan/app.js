@@ -49,6 +49,7 @@ function render() {
     if (filter === 'pulsa') return r.kind === 'Pulsa';
     if (filter === 'all') return true;
     if (filter === 'transfer') return r.kind === 'Transfer' && r.direction !== 'in';
+    if (filter.startsWith('over')) return r.kind === 'QRIS' && r.amount > Number(filter.slice(4));
     return r.kind === 'QRIS' && (filter === 'qris' || r.amount < Number(filter));
   });
   const groups = groupRows(rows,el('unit').value);

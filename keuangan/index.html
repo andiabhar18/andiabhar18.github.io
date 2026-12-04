@@ -7,7 +7,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self' https://script.google.com https://*.googleusercontent.com; base-uri 'none'; form-action 'none'">
 <title>Keuangan — Andi Abhar</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&family=Space+Grotesk:wght@500;700&display=swap">
-<link rel="stylesheet" href="style.css?v=periods1"><script type="module" src="app.js?v=periods1"></script>
+<link rel="stylesheet" href="style.css?v=periods1"><script type="module" src="app.js?v=periods2"></script>
 </head>
 <body><header><div class="wrap nav"><a href="../portfolio/">Andi Abhar<span>.</span></a><button id="logout" hidden>Keluar</button></div></header>
 <main class="wrap">
@@ -23,7 +23,7 @@
 </nav>
 <h1 id="overviewTitle">Keuangan<span>.</span></h1>
 <form id="period"><label>Dari<input type="date" id="start" required></label><label>Sampai<input type="date" id="end" required></label><button class="primary">Refresh</button></form>
-<label class="filter">Tampilkan transaksi<select id="filter"><option value="all">Semua transaksi</option><option value="in">Pemasukan</option><option value="out">Pengeluaran</option><option value="qris">Semua QRIS</option><option value="20000">QRIS di bawah Rp20.000</option><option value="100000">QRIS di bawah Rp100.000</option><option value="pulsa">Pulsa</option><option value="transfer">Transfer keluar</option></select></label>
+<label class="filter">Tampilkan transaksi<select id="filter"><option value="all">Semua transaksi</option><option value="in">Pemasukan</option><option value="out">Pengeluaran</option><option value="qris">Semua QRIS</option><option value="20000">QRIS di bawah Rp20.000</option><option value="100000">QRIS di bawah Rp100.000</option><option value="over20000">QRIS di atas Rp20.000</option><option value="over100000">QRIS di atas Rp100.000</option><option value="pulsa">Pulsa</option><option value="transfer">Transfer keluar</option></select></label>
 <div class="period-choice"><label class="filter">Kelompokkan per<select id="unit"><option value="day">Harian</option><option value="week">Mingguan (Senin–Minggu)</option><option value="month" selected>Bulanan</option></select></label><label>Periode terpilih<select id="bucket"></select></label></div>
 <div class="summary"><small>Total pengeluaran terpilih</small><strong id="total">—</strong><small>Total pendapatan terpilih</small><strong class="incoming" id="income">—</strong><small id="count"></small></div>
 <section aria-labelledby="statsTitle"><h2 id="statsTitle">Statistik</h2>
