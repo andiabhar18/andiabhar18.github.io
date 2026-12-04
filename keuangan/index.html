@@ -15,11 +15,17 @@
 <form id="login"><h2>Masuk</h2><label id="uploadRow" hidden>Impor arsip pribadi<input id="archiveFile" type="file" accept=".json,application/json"></label><label>Nama pengguna<input id="username" autocomplete="username" required></label>
 <label>Kata sandi<input type="password" id="password" autocomplete="current-password" required></label>
 <button class="primary" id="enter" disabled>Masuk</button></form></section>
-<section id="dashboard" hidden><h1>Pengeluaran<span>.</span></h1>
+<section id="dashboard" hidden>
+<nav class="section-dock" aria-label="Navigasi keuangan">
+  <a href="#overviewTitle" aria-current="location"><span aria-hidden="true">⌂</span>Ringkasan</a>
+  <a href="#statsTitle"><span aria-hidden="true">▥</span>Statistik</a>
+  <a href="#historyTitle"><span aria-hidden="true">≡</span>Riwayat</a>
+</nav>
+<h1 id="overviewTitle">Pengeluaran<span>.</span></h1>
 <form id="period"><label>Dari<input type="date" id="start" required></label><label>Sampai<input type="date" id="end" required></label><button class="primary">Refresh</button></form>
 <label class="filter">Tampilkan transaksi<select id="filter"><option value="all">Semua pengeluaran tercatat</option><option value="qris">Semua QRIS</option><option value="20000">QRIS di bawah Rp20.000</option><option value="100000">QRIS di bawah Rp100.000</option><option value="pulsa">Pulsa</option><option value="transfer">Transfer keluar</option></select></label>
 <div class="summary"><small>Total pengeluaran terpilih</small><strong id="total">—</strong><small id="count"></small></div>
 <section aria-labelledby="statsTitle"><h2 id="statsTitle">Statistik</h2>
 <label class="filter">Kelompokkan per<select id="unit"><option value="day">Harian</option><option value="week">Mingguan (Senin–Minggu)</option><option value="month" selected>Bulanan</option></select></label>
-<ul id="groups" aria-label="Statistik per periode"></ul></section><h2>Riwayat transaksi</h2><ul id="rows" aria-label="Rincian pengeluaran"></ul></section>
+<ul id="groups" aria-label="Statistik per periode"></ul></section><h2 id="historyTitle">Riwayat transaksi</h2><ul id="rows" aria-label="Rincian pengeluaran"></ul></section>
 <p id="status" role="status">Memuat…</p><noscript>Aktifkan JavaScript untuk membuka dashboard.</noscript></main></body></html>
