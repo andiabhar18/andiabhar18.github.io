@@ -72,3 +72,9 @@ progress::-webkit-progress-bar{background:var(--line)}progress::-webkit-progress
     font-size: .73rem;
   }
 }
+
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+.period-choice { display: flex; flex-wrap: wrap; gap: 1rem; margin-top: 1rem; }
+.period-choice label { flex: 1 1 12rem; }
+.summary .incoming, #groups .incoming { color: #80dea8; }
+#groups .amounts { display: grid; text-align: right; }

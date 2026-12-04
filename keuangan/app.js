@@ -1,5 +1,5 @@
 import {endpoint} from './config.js';
-import {groupRows} from './stats.js';
+import {groupRows} from './stats.js?v=periods1';
 import {importFile, hasDevice, archiveSession, forgetSession, openArchive, readArchive} from './archive.js';
 const online = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(endpoint);
 const el = id => document.getElementById(id);
@@ -21,7 +21,8 @@ function clearRows() {
   el('groups').replaceChildren();
   el('rows').replaceChildren();
   el('count').textContent = '';
-  el('total').textContent = '—';
+  el('total').textContent = el('income').textContent = '—';
+  el('bucket').replaceChildren();
 }
 function lock() {
   revision++;
@@ -39,15 +40,23 @@ async function request(data) {
   if (result.error) throw Error(result.error);
   return result;
 }
+let preferredPeriod = '';
 function render() {
   const filter = el('filter').value;
   const rows = records.filter(r => {
+    if (filter === 'in') return r.direction === 'in';
+    if (filter === 'out') return r.direction !== 'in';
     if (filter === 'pulsa') return r.kind === 'Pulsa';
     if (filter === 'all') return true;
-    if (filter === 'transfer') return r.kind === 'Transfer';
+    if (filter === 'transfer') return r.kind === 'Transfer' && r.direction !== 'in';
     return r.kind === 'QRIS' && (filter === 'qris' || r.amount < Number(filter));
   });
   const groups = groupRows(rows,el('unit').value);
+  const bucket = el('bucket');
+  bucket.replaceChildren(...groups.map(g => new Option(g.label, String(g.key))));
+  const chosen = groups.find(g => String(g.key) === preferredPeriod) || groups[0];
+  if (chosen) bucket.value = String(chosen.key);
+  bucket.disabled = !chosen;
   const max = Math.max(1,...groups.map(group => group.total));
   el('groups').replaceChildren(...groups.map(group => {
     const item = document.createElement('li');
@@ -61,13 +70,18 @@ function render() {
     bar.setAttribute('aria-hidden','true');
     period.append(count,bar);
     const amount = document.createElement('b');
-    amount.textContent = rupiah(group.total);
+    amount.className = 'amounts';
+    const incoming = document.createElement('small');
+    incoming.className = 'incoming';
+    incoming.textContent = '+' + rupiah(group.income);
+    amount.append('−' + rupiah(group.total), incoming);
     item.append(period,amount);
     return item;
   }));
-  el('total').textContent = rupiah(rows.reduce((sum,r) => sum+r.amount,0));
-  el('count').textContent = rows.length+' transaksi';
-  el('rows').replaceChildren(...rows.map(row => {
+  el('total').textContent = rupiah(chosen?.total || 0);
+  el('income').textContent = rupiah(chosen?.income || 0);
+  el('count').textContent = chosen ? chosen.label + ' · ' + chosen.count + ' transaksi' : '0 transaksi';
+  el('rows').replaceChildren(...(chosen?.rows || []).map(row => {
     const item = document.createElement('li');
     const description = document.createElement('div');
     description.textContent = row.name;
@@ -104,6 +118,7 @@ async function sync() {
       const result = await request({action:'list',session,start,end,page});
       if (current !== revision) return;
       for (const row of result.rows) found.set(row.id,row);
+      if (result.syncing) status('Memperbarui database transaksi…');
       skipped += result.skipped;
       page = result.next;
     } while (page);
@@ -144,7 +159,9 @@ el('logout').onclick = async () => {
   try { await request({action:'logout',session:old}); } catch { status('Sesi lokal ditutup. Sesi server akan kedaluwarsa otomatis.'); }
 };
 el('period').onsubmit = e => { e.preventDefault(); sync(); };
-el('filter').onchange = el('unit').onchange = render;
+el('filter').onchange = render;
+el('unit').onchange = () => { preferredPeriod = ''; render(); };
+el('bucket').onchange = () => { preferredPeriod = el('bucket').value; render(); };
 el('end').value = day.format(new Date());
 el('start').value = el('end').value <= '2026-12-31' || !online ? '2026-11-01' : el('end').value.slice(0,8)+'01';
 if (!online) el('end').value = '2026-12-04';

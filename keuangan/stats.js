@@ -13,11 +13,13 @@ export function groupRows(rows,unit) {
       let label = fmt.format(d);
       if (unit === 'month') label = monthFmt.format(d);
       if (unit === 'week') label += ' – '+fmt.format(key+6*86400000);
-      groups.set(key,{key,label,count:0,total:0});
+      groups.set(key,{key,label,count:0,total:0,income:0,rows:[]});
     }
     const group = groups.get(key);
     group.count++;
-    group.total += row.amount;
+    group.rows.push(row);
+    if (row.direction === 'in') group.income += row.amount;
+    else group.total += row.amount;
   }
   return [...groups.values()].sort((a,b) => b.key-a.key);
 }

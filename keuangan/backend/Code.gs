@@ -59,13 +59,16 @@ function plainText(part) {
 function parseReceipt(text, subject) {
   const qris = /^(?:Pembelian QRIS|Pembayaran QR) Berhasil$/i.test(subject);
   const pulsa = /^Pembelian Pulsa Berhasil$/i.test(subject);
-  if (!qris && !pulsa && !/^Pemindahan Dana (?:Sesama Rekening BRI|Bank Lain Dalam Negeri)$/i.test(subject)) return null;
-  if (!/Sumber Dana/i.test(text) || !/QRIS (?:Bayar|Tampil)|Transaksi Berhasil/i.test(text)) return null;
-  const ref = text.match(/Nomor Referensi\s+([\d ]+?)(?=\s+(?:Sumber Dana|Tanggal))/i);
-  const amount = qris ? text.match(/Total Transaksi\s+(?:Rp\s*)?([\d.]+)/i) : text.match(/\bTotal\s+Rp\s*([\d.]+)/i);
-  const payee = qris ? text.match(/Nama Merchant\s+(.+?)\s+Lokasi Merchant/i) : pulsa ? text.match(/Provider\s+(.+?)\s+Jenis Produk/i) : text.match(/Nama Tujuan\s+(.+?)\s+(?:Alias Penerima|Catatan)/i);
+  const incoming = /^(?:(?:Notifikasi )?(?:Transfer Masuk|Dana Masuk|Penerimaan Dana|Dana Diterima)(?: Berhasil)?)$/i.test(subject)
+    && /(?:dana (?:telah |berhasil )?diterima|transfer masuk|rekening (?:anda )?(?:telah )?dikreditkan)/i.test(text)
+    && !/gagal|dibatalkan|menunggu konfirmasi/i.test(text);
+  if (!incoming && !qris && !pulsa && !/^Pemindahan Dana (?:Sesama Rekening BRI|Bank Lain Dalam Negeri)$/i.test(subject)) return null;
+  if (!incoming && (!/Sumber Dana/i.test(text) || !/QRIS (?:Bayar|Tampil)|Transaksi Berhasil/i.test(text))) return null;
+  const ref = incoming ? text.match(/(?:Nomor Referensi|No\.? Referensi)\s*:?\s*(\d+)\b/i) : text.match(/Nomor Referensi\s+([\d ]+?)(?=\s+(?:Sumber Dana|Tanggal))/i);
+  const amount = incoming ? text.match(/(?:Nominal (?:Transfer|Transaksi)|Jumlah (?:Dana|Transfer)|Total (?:Dana Diterima|Transfer))\s*:?\s*Rp\s*([\d.]+)/i) : qris ? text.match(/Total Transaksi\s+(?:Rp\s*)?([\d.]+)/i) : text.match(/\bTotal\s+Rp\s*([\d.]+)/i);
+  const payee = incoming ? text.match(/Nama Pengirim\s*:?\s*(.+?)\s+(?:Bank|Rekening|Nomor|Tanggal|Nominal|Jumlah|Total|Berita)/i) : qris ? text.match(/Nama Merchant\s+(.+?)\s+Lokasi Merchant/i) : pulsa ? text.match(/Provider\s+(.+?)\s+Jenis Produk/i) : text.match(/Nama Tujuan\s+(.+?)\s+(?:Alias Penerima|Catatan)/i);
   const date = text.match(/Tanggal(?: Transaksi)?\s+(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})\s*(?:,|&#124;|\|)?\s*(\d\d:\d\d:\d\d)\s+WIB/i);
-  if (!ref || !amount || !payee || !date) return null;
+  if (!ref || !amount || (!incoming && !payee) || !date) return null;
   const months = ['jan','feb','mar','apr','mei','jun','jul','agu','sep','okt','nov','des'];
   const aliases = {may:'mei',aug:'agu',oct:'okt',dec:'des'};
   const prefix = date[2].slice(0,3).toLowerCase();
@@ -73,25 +76,86 @@ function parseReceipt(text, subject) {
   const time = Date.parse(date[3] + '-' + String(month).padStart(2,'0') + '-' + date[1].padStart(2,'0') + 'T' + date[4] + '+07:00');
   const value = Number(amount[1].replace(/\./g,''));
   if (!Number.isFinite(time) || !Number.isSafeInteger(value) || value <= 0) return null;
-  return {id:ref[1].trim().replace(/\s/g,''),time,kind:qris?'QRIS':pulsa?'Pulsa':'Transfer',name:payee[1],amount:value};
+  return {id:ref[1].trim().replace(/\s/g,''),time,kind:qris?'QRIS':pulsa?'Pulsa':'Transfer',direction:incoming?'in':'out',name:payee ? payee[1] : 'Transfer masuk',amount:value};
 }
 
+
 function transactions(body) {
+  const day = 86400000;
   const start = Date.parse(body.start + 'T00:00:00+08:00');
-  const end = Date.parse(body.end + 'T00:00:00+08:00') + 86400000;
-  if (!Number.isFinite(start + end) || end <= start || end-start > 93*86400000) return {error:'Pilih rentang 1 sampai 93 hari.'};
-  const opts = {q:'from:bankbri@bri.co.id after:' + (start/1000-86400) + ' before:' + (end/1000+86400),maxResults:25};
-  if (body.page) opts.pageToken = body.page;
-  const page = Gmail.Users.Messages.list('me', opts);
-  const rows = [];
-  let skipped = 0;
-  for (const hit of page.messages || []) {
-    const msg = Gmail.Users.Messages.get('me', hit.id, {format:'full'});
-    const header = name => (msg.payload.headers.find(h => h.name.toLowerCase() === name) || {}).value || '';
-    if (!/^(?:[^<>]*<)?bankbri@bri\.co\.id>?$/i.test(header('from').trim())) continue;
-    const row = parseReceipt(plainText(msg.payload), header('subject'));
-    if (row && row.time >= start && row.time < end) rows.push(row);
-    if (!row && +msg.internalDate >= start && +msg.internalDate < end) skipped++;
+  const end = Date.parse(body.end + 'T00:00:00+08:00') + day;
+  if (!Number.isFinite(start + end) || end <= start || end - start > 366 * day)
+    return {error:'Pilih rentang 1 sampai 366 hari.'};
+
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) return {error:'Sinkronisasi lain sedang berjalan. Silakan Refresh kembali.'};
+  try {
+    const props = PropertiesService.getScriptProperties();
+    let id = props.getProperty('LEDGER_ID');
+    if (!id) {
+      const file = Sheets.Spreadsheets.create({
+        properties:{title:'Keuangan BRImo – database pribadi',timeZone:'Asia/Makassar'},
+        sheets:[{properties:{title:'Transaksi'}}]
+      });
+      id = file.spreadsheetId;
+      props.setProperty('LEDGER_ID', id);
+    }
+    const range = 'Transaksi!A:H';
+    const values = Sheets.Spreadsheets.Values;
+    const saved = values.get(id, range, {valueRenderOption:'UNFORMATTED_VALUE'}).values || [];
+    if (!saved.length) values.update({values:[['Pesan','Diterima','Referensi','Waktu','Jenis','Arah','Nama','Rupiah']]}, id, 'Transaksi!A1:H1', {valueInputOption:'RAW'});
+    const entries = saved.slice(1);
+    const seen = new Set(entries.map(row => row[0]));
+    const state = JSON.parse(props.getProperty('LEDGER_SYNC') || '{}');
+    const now = Math.ceil(Date.now()/1000);
+    const from = Math.min(Math.floor(start/1000)-86400, now-86400);
+    if (!state.job) {
+      const older = state.low != null && from < state.low;
+      state.job = {
+        from:older || !state.high ? from : state.high-86400,
+        to:older ? state.low+1 : now+1,
+        older:older, token:''
+      };
+    }
+    const job = state.job;
+    const opts = {q:'from:bankbri@bri.co.id after:'+(job.from-1)+' before:'+job.to, maxResults:50};
+    if (job.token) opts.pageToken = job.token;
+    let page;
+    try { page = Gmail.Users.Messages.list('me', opts); }
+    catch (err) {
+      if (!job.token || !/page.?token|invalid argument/i.test(String(err))) throw err;
+      job.token = '';
+      props.setProperty('LEDGER_SYNC', JSON.stringify(state));
+      return {rows:[],skipped:0,next:'sync',syncing:true};
+    }
+    const fresh = [];
+    for (const hit of page.messages || []) {
+      if (seen.has(hit.id)) continue;
+      const msg = Gmail.Users.Messages.get('me', hit.id, {format:'full'});
+      const header = key => (msg.payload.headers.find(h => h.name.toLowerCase() === key) || {}).value || '';
+      if (!/^(?:[^<>]*<)?bankbri@bri\.co\.id>?$/i.test(header('from').trim())) continue;
+      const row = parseReceipt(plainText(msg.payload), header('subject'));
+      fresh.push(row ? [hit.id,+msg.internalDate,row.id,row.time,row.kind,row.direction,row.name,row.amount] : [hit.id,+msg.internalDate]);
+    }
+    if (fresh.length) values.append({values:fresh}, id, range, {valueInputOption:'RAW',insertDataOption:'INSERT_ROWS'});
+    job.token = page.nextPageToken || '';
+    const older = job.older;
+    if (!job.token) {
+      state.low = Math.min(state.low == null ? job.from : state.low, job.from);
+      if (!older) state.high = job.to;
+      delete state.job;
+    }
+    props.setProperty('LEDGER_SYNC', JSON.stringify(state));
+    if (state.job || older || from < state.low) return {rows:[],skipped:0,next:'sync',syncing:true};
+    const unique = new Map();
+    let skipped = 0;
+    for (const entry of entries.concat(fresh)) {
+      const [,received,ref,time,kind,direction,name,amount] = entry;
+      if (!ref) { if (received >= start && received < end) skipped++; continue; }
+      if (time >= start && time < end) unique.set(String(ref),{id:String(ref),time,kind,direction,name,amount});
+    }
+    return {rows:[...unique.values()],skipped,next:''};
+  } finally {
+    lock.releaseLock();
   }
-  return {rows,skipped,next:page.nextPageToken || ''};
 }
