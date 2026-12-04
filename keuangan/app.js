@@ -74,7 +74,9 @@ function render() {
     const when = document.createElement('small');
     when.textContent = stamp.format(row.time)+' WITA · '+row.kind;
     const value = document.createElement('b');
-    value.textContent = rupiah(row.amount);
+    const incoming = row.direction === 'in';
+    value.classList.toggle('incoming', incoming);
+    value.textContent = (incoming ? '+' : '−') + rupiah(Math.abs(row.amount));
     description.append(when); item.append(description,value);
     return item;
   }));
@@ -162,3 +164,19 @@ if (online || hasDevice()) {
   el('username').disabled = el('password').disabled = true;
   status('Impor arsip pribadi sekali di perangkat ini, lalu masuk.');
 }
+
+const sectionLinks = [...document.querySelectorAll('.section-dock a')];
+function highlightSection() {
+  if (!sectionLinks.length || el('dashboard').hidden) return;
+  let active = sectionLinks[0];
+  for (const link of sectionLinks) {
+    if (document.querySelector(link.hash).getBoundingClientRect().top <= window.innerHeight * .3) active = link;
+  }
+  for (const link of sectionLinks) {
+    if (link === active) link.setAttribute('aria-current', 'location');
+    else link.removeAttribute('aria-current');
+  }
+}
+window.addEventListener('scroll', highlightSection, {passive:true});
+window.addEventListener('resize', highlightSection);
+highlightSection();
