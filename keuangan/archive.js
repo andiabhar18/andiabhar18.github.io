@@ -1,12 +1,14 @@
-const deviceKey = 'keuangan.device.v1';
+const deviceKey = 'keuangan.privateArchive.v1';
 const tabKey = 'keuangan.archive.session.v1';
 const bytes = s => Uint8Array.from(atob(s), ch => ch.charCodeAt(0));
-const invitation = new URLSearchParams(location.hash.slice(1)).get('device');
-if (invitation && /^[A-Za-z0-9_-]{43}$/.test(invitation)) {
-  localStorage.setItem(deviceKey, invitation);
-  history.replaceState(null,'',location.pathname + location.search);
-}
 export const hasDevice = () => !!localStorage.getItem(deviceKey);
+export async function importFile(file) {
+  if (!file || file.size > 5000000) throw Error('Pilih file arsip keuangan yang valid.');
+  const data = JSON.parse(await file.text());
+  if (bytes(data.salt).length !== 16 || bytes(data.iv).length !== 12 || bytes(data.data).length < 17) throw Error('File arsip tidak valid.');
+  localStorage.setItem(deviceKey,JSON.stringify(data));
+  forgetSession();
+}
 export function forgetSession() { sessionStorage.removeItem(tabKey); }
 export function archiveSession() {
   const session = JSON.parse(sessionStorage.getItem(tabKey) || 'null');
@@ -15,9 +17,7 @@ export function archiveSession() {
   return null;
 }
 async function latest() {
-  const response = await fetch('./archive.json',{cache:'no-store'});
-  if (!response.ok) throw Error('Arsip belum dapat diambil.');
-  return response.json();
+  return JSON.parse(localStorage.getItem(deviceKey));
 }
 async function decrypt(archive,keyBytes) {
   const key = await crypto.subtle.importKey('raw',keyBytes,'AES-GCM',false,['decrypt']);
@@ -26,7 +26,7 @@ async function decrypt(archive,keyBytes) {
 }
 export async function openArchive(username,password) {
   const archive = await latest();
-  const phrase = JSON.stringify([localStorage.getItem(deviceKey),username,password]);
+  const phrase = JSON.stringify(['',username,password]);
   const material = await crypto.subtle.importKey('raw',new TextEncoder().encode(phrase),'PBKDF2',false,['deriveBits']);
   const key = new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',iterations:600000,salt:bytes(archive.salt)},material,256));
   try { await decrypt(archive,key); } catch { throw Error('Nama pengguna, kata sandi, atau tautan perangkat salah.'); }
