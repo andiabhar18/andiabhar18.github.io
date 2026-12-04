@@ -48,8 +48,10 @@ function login(body) {
 function plainText(part) {
   const children = part.parts || [];
   if (children.length) return children.map(plainText).filter(Boolean).join(' ');
-  if (!/^text\/(html|plain)$/.test(part.mimeType) || !part.body.data) return '';
-  const raw = Utilities.newBlob(Utilities.base64DecodeWebSafe(part.body.data)).getDataAsString();
+  if (!/^text\/(html|plain)$/.test(part.mimeType) || !part.body || !part.body.data) return '';
+  const data = part.body.data;
+  const bytes = typeof data === 'string' ? Utilities.base64DecodeWebSafe(data) : data;
+  const raw = Utilities.newBlob(bytes).getDataAsString('UTF-8');
   return raw.replace(/<(style|script)\b[^>]*>[\s\S]*?<\/\1>/gi,' ').replace(/<[^>]*>/g,' ')
     .replace(/&#44;/g,',').replace(/&nbsp;|&#160;/gi,' ').replace(/&amp;/gi,'&').replace(/\s+/g,' ').trim();
 }
