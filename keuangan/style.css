@@ -14,3 +14,61 @@ ul{list-style:none;padding:0}li{display:flex;justify-content:space-between;align
 @media(max-width:700px){.wrap{width:calc(100% - 2rem)}#gate{grid-template-columns:1fr;gap:1rem}#period{grid-template-columns:1fr 1fr}#period button{grid-column:span 2}}
 #groups li>div{flex:1}progress{display:block;max-width:26rem;width:95%;height:.38rem;border:0;border-radius:1rem;overflow:hidden;appearance:none;background:var(--line);margin:.5rem 0}
 progress::-webkit-progress-bar{background:var(--line)}progress::-webkit-progress-value{background:var(--accent)}progress::-moz-progress-bar{background:var(--accent)}#statsTitle,#rows{margin-top:1.3rem}#statsTitle+.filter{margin-top:1rem}
+
+.section-dock {
+  position: fixed;
+  z-index: 4;
+  top: 50%;
+  right: max(.8rem, calc((100vw - 1430px) / 2));
+  transform: translateY(-50%);
+  display: grid;
+  gap: .28rem;
+  width: 9rem;
+  padding: .4rem;
+  border: 1px solid #655a5066;
+  border-radius: 1rem;
+  background: #201c24f5;
+  box-shadow: 0 12px 34px #0004;
+}
+.section-dock a {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  min-height: 3.2rem;
+  padding: .5rem .7rem;
+  border-radius: .62rem;
+  color: var(--muted);
+  text-decoration: none;
+  font: 700 .94rem Manrope, system-ui, sans-serif;
+}
+.section-dock a:hover, .section-dock a[aria-current] { color: var(--accent); background: #43341f9e; }
+.section-dock span { width: 1.2rem; color: inherit; text-align: center; }
+#dashboard h1, #statsTitle, #historyTitle { scroll-margin-top: 1rem; }
+#rows .incoming { color: #80dea8; }
+@media (min-width: 921px) {
+  body:has(#dashboard:not([hidden])) .wrap {
+    width: min(1100px, calc(100% - 13rem));
+    margin-right: max(11rem, calc((100% - 1430px) / 2 + 11rem));
+  }
+}
+@media (max-width: 920px) {
+  body:has(#dashboard:not([hidden])) { padding-bottom: calc(4.8rem + env(safe-area-inset-bottom)); }
+  .section-dock {
+    top: auto;
+    right: auto;
+    left: 50%;
+    bottom: max(.55rem, env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    width: min(19rem, calc(100% - 1rem));
+    grid-template-columns: repeat(3, 1fr);
+    gap: .15rem;
+  }
+  .section-dock a {
+    flex-direction: column;
+    justify-content: center;
+    gap: .1rem;
+    min-height: 2.8rem;
+    padding: .25rem;
+    font-size: .73rem;
+  }
+}
