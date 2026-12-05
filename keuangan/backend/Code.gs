@@ -13,12 +13,13 @@ function doPost(event) {
       cache.remove('session.' + body.session);
       return json({ok:true});
     }
-    if (body.action === 'manual.save') {
-      if (role !== 'editor') return json({error:'Akun ini hanya dapat melihat transaksi.'});
-      return json(saveManual(body));
+    if (body.action === 'manual.save' || body.action === 'manual.delete') {
+      const owner = editorOwner(role);
+      if (!owner) return json({error:'Akun ini hanya dapat melihat transaksi.'});
+      return json(saveManual(body, owner));
     }
     if (body.action !== 'list') return json({error:'Permintaan tidak valid.'});
-    return json(Object.assign(transactions(body), {canEdit:role === 'editor'}));
+    return json(Object.assign(transactions(body, editorOwner(role)), {canEdit:!!editorOwner(role)}));
   } catch (_) {
     return json({error:'Sinkronisasi gagal. Periksa izin Gmail atau coba lagi nanti.'});
   }
@@ -46,7 +47,7 @@ function login(body) {
     }
     props.deleteProperty('LOGIN_WINDOW');
     const session = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g,'');
-    CacheService.getScriptCache().put('session.' + session, editor ? 'editor' : 'viewer', 21600);
+    CacheService.getScriptCache().put('session.' + session, editor ? 'editor:' + editorName : 'viewer', 21600);
     return {session,canEdit:editor};
   } finally {
     lock.releaseLock();
@@ -88,7 +89,12 @@ function parseReceipt(text, subject) {
 }
 
 
-function transactions(body) {
+function editorOwner(role) {
+  if (role === 'editor') return 'abhar321'; // Sessions issued by version 4.
+  return typeof role === 'string' && role.startsWith('editor:') ? role.slice(7) : '';
+}
+
+function transactions(body, owner) {
   const day = 86400000;
   const start = Date.parse(body.start + 'T00:00:00+08:00');
   const end = Date.parse(body.end + 'T00:00:00+08:00') + day;
@@ -108,10 +114,10 @@ function transactions(body) {
       id = file.spreadsheetId;
       props.setProperty('LEDGER_ID', id);
     }
-    const range = 'Transaksi!A:H';
+    const range = 'Transaksi!A:I';
     const values = Sheets.Spreadsheets.Values;
     const saved = values.get(id, range, {valueRenderOption:'UNFORMATTED_VALUE'}).values || [];
-    if (!saved.length) values.update({values:[['Pesan','Diterima','Referensi','Waktu','Jenis','Arah','Nama','Rupiah']]}, id, 'Transaksi!A1:H1', {valueInputOption:'RAW'});
+    if (!saved.length) values.update({values:[['Pesan','Diterima','Referensi','Waktu','Jenis','Arah','Nama','Rupiah','Pemilik']]}, id, 'Transaksi!A1:I1', {valueInputOption:'RAW'});
     const entries = saved.slice(1);
     const seen = new Set(entries.map(row => row[0]));
     const state = JSON.parse(props.getProperty('LEDGER_SYNC') || '{}');
@@ -159,8 +165,9 @@ function transactions(body) {
     let skipped = 0;
     for (const entry of entries.concat(fresh)) {
       const [,received,ref,time,kind,direction,name,amount] = entry;
+      if (kind === 'Dihapus') continue;
       if (!ref) { if (received >= start && received < end) skipped++; continue; }
-      if (time >= start && time < end) unique.set(String(ref),{id:String(ref),time,kind,direction,name,amount,version:kind === 'Manual' ? received : undefined});
+      if (time >= start && time < end) unique.set(String(ref),{id:String(ref),time,kind,direction,name,amount,editable:kind === 'Manual' && owner === (entry[8] || 'abhar321'),version:kind === 'Manual' ? received : undefined});
     }
     return {rows:[...unique.values()],skipped,next:''};
   } finally {
@@ -168,32 +175,37 @@ function transactions(body) {
   }
 }
 
-function saveManual(body) {
+function saveManual(body, owner) {
   const ref = body.id;
   const name = typeof body.name === 'string' ? body.name.trim() : '';
   const time = Date.parse(body.when + ':00+08:00');
-  if (!/^manual:[a-f0-9-]{36}$/.test(ref) || !Number.isSafeInteger(body.version) || body.version < 0 ||
-      !['in','out'].includes(body.direction) || !name || name.length > 120 ||
+  if (!/^manual:[a-f0-9-]{36}$/.test(ref) || !Number.isSafeInteger(body.version) || body.version < 0) return {error:'Referensi atau versi tidak valid.'};
+  const deleting = body.action === 'manual.delete';
+  if (!deleting && (!['in','out'].includes(body.direction) || !name || name.length > 120 ||
       !Number.isSafeInteger(body.amount) || body.amount <= 0 ||
       !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(body.when) || !Number.isFinite(time) ||
-      new Date(time+28800000).toISOString().slice(0,16) !== body.when) return {error:'Periksa tanggal, keterangan, dan nominal.'};
+      new Date(time+28800000).toISOString().slice(0,16) !== body.when)) return {error:'Periksa tanggal, keterangan, dan nominal.'};
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(20000)) return {error:'Database sedang digunakan. Coba simpan kembali.'};
   try {
     const id = PropertiesService.getScriptProperties().getProperty('LEDGER_ID');
     if (!id) return {error:'Jalankan Refresh untuk menyiapkan database.'};
     const api = Sheets.Spreadsheets.Values;
-    const all = api.get(id,'Transaksi!A:H',{valueRenderOption:'UNFORMATTED_VALUE'}).values || [];
+    const all = api.get(id,'Transaksi!A:I',{valueRenderOption:'UNFORMATTED_VALUE'}).values || [];
     const index = all.findIndex(row => row[2] === ref);
     const old = all[index];
+    if (old && (old[8] || 'abhar321') !== owner) return {error:'Catatan ini milik akun lain.'};
+    if (old && old[4] === 'Dihapus') return deleting ? {ok:true} : {error:'Catatan sudah dihapus.'};
+    if (deleting && !old) return {error:'Catatan tidak ditemukan.'};
     if (old && (old[0] !== ref || old[4] !== 'Manual')) return {error:'Hanya catatan manual yang dapat diedit.'};
-    if (old && old[3] === time && old[5] === body.direction && old[6] === name && old[7] === body.amount) return {ok:true};
+    if (!deleting && old && old[3] === time && old[5] === body.direction && old[6] === name && old[7] === body.amount) return {ok:true};
     if ((old ? old[1] : 0) !== body.version) return {error:'Catatan telah berubah. Refresh lalu buka kembali catatan.'};
     const version = Math.max(Date.now(), body.version+1);
-    const data = {values:[[ref,version,ref,time,'Manual',body.direction,name,body.amount]]};
+    const row = deleting ? [ref,version,ref,'','Dihapus','','','',owner] : [ref,version,ref,time,'Manual',body.direction,name,body.amount,owner];
+    const data = {values:[row]};
     const opts = {valueInputOption:'RAW'};
-    if (old) api.update(data,id,'Transaksi!A'+(index+1)+':H'+(index+1),opts);
-    else api.append(data,id,'Transaksi!A:H',opts);
+    if (old) api.update(data,id,'Transaksi!A'+(index+1)+':I'+(index+1),opts);
+    else api.append(data,id,'Transaksi!A:I',opts);
     return {ok:true};
   } finally { lock.releaseLock(); }
 }

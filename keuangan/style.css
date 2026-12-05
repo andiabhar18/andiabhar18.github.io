@@ -78,3 +78,29 @@ progress::-webkit-progress-bar{background:var(--line)}progress::-webkit-progress
 .period-choice label { flex: 1 1 12rem; }
 .summary .incoming, #groups .incoming { color: #80dea8; }
 #groups .amounts { display: grid; text-align: right; }
+
+#manualPanel {
+  margin: 1.75rem 0 2.5rem;
+  padding: clamp(1.1rem, 3vw, 2rem);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--panel);
+}
+#manualPanel summary { cursor: pointer; font-weight: 700; font-size: 1.1rem; }
+#manualForm { margin-top: 1.5rem; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.35rem 2rem; }
+.manual-actions, #manualFeedback { grid-column: 1 / -1; }
+.manual-actions { display: flex; flex-wrap: wrap; gap: .75rem; padding-top: .5rem; }
+#manualDelete { color: #ffb6a8; margin-inline-start: auto; }
+#manualFeedback { margin: 0; }
+#manualFeedback:empty { display: none; }
+#dashboard .summary { gap: .45rem; margin-block: 2rem 3rem; }
+#income { margin-bottom: .5rem; }
+#total + small { margin-top: 1rem; }
+#historyTitle { margin-top: 3rem; }
+#rows li, #groups li { padding-block: 1.2rem; }
+#rows small { margin-top: .3rem; }
+#rows button { margin-top: .65rem; }
+@media (max-width: 620px) {
+  #manualForm { grid-template-columns: minmax(0, 1fr); }
+  #manualDelete { margin-inline-start: 0; }
+}

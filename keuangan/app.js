@@ -28,6 +28,7 @@ let editingId = '';
 let editingVersion = 0;
 function witaInput(time) { return new Date(time + 8*3600000).toISOString().slice(0,16); }
 function resetManual() {
+  el('manualDelete').hidden = true;
   editingId = '';
   editingVersion = 0;
   el('manualForm').reset();
@@ -107,11 +108,13 @@ function render() {
     value.classList.toggle('incoming', incoming);
     value.textContent = (incoming ? '+' : '−') + rupiah(Math.abs(row.amount));
     description.append(when); item.append(description,value);
-    if (!el('manualPanel').hidden && row.kind === 'Manual') {
+    if (!el('manualPanel').hidden && row.editable === true) {
       const edit = document.createElement('button');
       edit.type = 'button';
       edit.textContent = 'Edit';
       edit.onclick = () => {
+        if (el('manualSave').disabled) return;
+        el('manualDelete').hidden = false;
         editingId = row.id;
         editingVersion = row.version;
         el('manualDirection').value = row.direction;
@@ -167,6 +170,22 @@ async function sync() {
 }
 resetManual();
 el('manualCancel').onclick = () => { resetManual(); el('manualPanel').open = false; };
+el('manualDelete').onclick = async () => {
+  if (!editingVersion || !confirm('Hapus transaksi manual ini?')) return;
+  const activeSession = session;
+  el('manualDelete').disabled = el('manualCancel').disabled = el('manualSave').disabled = true;
+  try {
+    await request({action:'manual.delete', session, id:editingId, version:editingVersion});
+    if (session !== activeSession) return;
+    resetManual();
+    el('manualFeedback').textContent = 'Transaksi dihapus.';
+    await sync();
+  } catch (error) {
+    if (activeSession === session) el('manualFeedback').textContent = error.message;
+  } finally {
+    el('manualDelete').disabled = el('manualCancel').disabled = el('manualSave').disabled = false;
+  }
+};
 el('manualForm').onsubmit = async event => {
   event.preventDefault();
   const save = el('manualSave');
@@ -176,7 +195,7 @@ el('manualForm').onsubmit = async event => {
   const when = el('manualTime').value;
   const data = {action:'manual.save',session,id:editingId,version:editingVersion,when,
     direction:el('manualDirection').value,name:el('manualName').value.trim(),amount:el('manualAmount').valueAsNumber};
-  save.disabled = true;
+  el('manualDelete').disabled = el('manualCancel').disabled = save.disabled = true;
   try {
     await request(data);
     if (session !== activeSession) return;
@@ -192,7 +211,7 @@ el('manualForm').onsubmit = async event => {
     await sync();
   } catch (err) {
     if (activeSession === session) el('manualFeedback').textContent = err.message;
-  } finally { save.disabled = false; }
+  } finally { el('manualDelete').disabled = el('manualCancel').disabled = save.disabled = false; }
 };
 el('login').onsubmit = async event => {
   event.preventDefault();
