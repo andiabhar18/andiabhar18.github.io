@@ -7,11 +7,11 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self' https://script.google.com https://*.googleusercontent.com; base-uri 'none'; form-action 'none'">
 <title>Keuangan — Andi Abhar</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&family=Space+Grotesk:wght@500;700&display=swap">
-<link rel="stylesheet" href="style.css?v=manual2"><script type="module" src="app.js?v=manual2"></script>
+<link rel="stylesheet" href="style.css?v=ledger-layout3"><script type="module" src="app.js?v=ledger-layout3"></script>
 </head>
 <body><header><div class="wrap nav"><a href="../portfolio/">Andi Abhar<span>.</span></a><button id="logout" hidden>Keluar</button></div></header>
 <main class="wrap">
-<section id="gate"><div><h1>Keuangan<span>.</span></h1><p>Rekap keuangan dari struk BRImo di Gmail.</p></div>
+<section id="gate"><div><h1>Keuangan<span>.</span></h1><p>Riwayat transaksi dan ringkasan keuangan pribadi.</p></div>
 <form id="login"><h2>Masuk</h2><label id="uploadRow" hidden>Impor arsip pribadi<input id="archiveFile" type="file" accept=".json,application/json"></label><label>Nama pengguna<input id="username" autocomplete="username" required></label>
 <label>Kata sandi<input type="password" id="password" autocomplete="current-password" required></label>
 <button class="primary" id="enter" disabled>Masuk</button></form></section>
@@ -21,18 +21,23 @@
   <a href="#statsTitle"><span aria-hidden="true">▥</span>Statistik</a>
   <a href="#historyTitle"><span aria-hidden="true">≡</span>Riwayat</a>
 </nav>
-<h1 id="overviewTitle">Keuangan<span>.</span></h1>
-<form id="period"><label>Dari<input type="date" id="start" required></label><label>Sampai<input type="date" id="end" required></label><button class="primary">Refresh</button></form>
-<details id="manualPanel" hidden><summary>Catat transaksi manual</summary>
+<div class="overview-head"><h1 id="overviewTitle">Keuangan<span>.</span></h1><button class="primary" id="manualAdd" hidden type="button">+ Catat transaksi</button></div>
+<dialog id="manualPanel" aria-labelledby="manualTitle"><h2 id="manualTitle">Catat transaksi</h2>
 <form id="manualForm"><label>Jenis<select id="manualDirection"><option value="out">Pengeluaran</option><option value="in">Pemasukan</option></select></label>
 <label>Waktu transaksi (WITA)<input type="datetime-local" id="manualTime" required></label>
 <label>Keterangan<input id="manualName" maxlength="120" required></label>
 <label>Nominal (Rp)<input id="manualAmount" type="number" min="1" step="1" required></label>
-<div class="manual-actions"><button id="manualSave" class="primary">Simpan transaksi</button><button id="manualCancel" type="button">Batal</button><button type="button" id="manualDelete" hidden>Hapus transaksi</button></div>
-<p role="status" id="manualFeedback"></p></form></details>
-<label class="filter">Tampilkan transaksi<select id="filter"><option value="all">Semua transaksi</option><option value="in">Pemasukan</option><option value="out">Pengeluaran</option><option value="qris">Semua QRIS</option><option value="20000">QRIS di bawah Rp20.000</option><option value="100000">QRIS di bawah Rp100.000</option><option value="over20000">QRIS di atas Rp20.000</option><option value="over100000">QRIS di atas Rp100.000</option><option value="pulsa">Pulsa</option><option value="transfer">Transfer keluar</option></select></label>
-<div class="period-choice"><label class="filter">Kelompokkan per<select id="unit"><option value="day">Harian</option><option value="week">Mingguan (Senin–Minggu)</option><option value="month" selected>Bulanan</option></select></label><label>Periode terpilih<select id="bucket"></select></label></div>
-<div class="summary"><small>Total pengeluaran terpilih</small><strong id="total">—</strong><small>Total pendapatan terpilih</small><strong class="incoming" id="income">—</strong><small id="count"></small></div>
+<div class="manual-actions"><button id="manualSave" class="primary">Simpan transaksi</button><button id="manualCancel" type="button">Batal</button></div>
+<p role="status" id="manualFeedback"></p></form></dialog>
+<div class="controls">
+<form id="period"><label>Dari<input type="date" id="start" required></label><label>Sampai<input type="date" id="end" required></label><button class="primary">Refresh</button></form>
+
+<div class="view-options"><label class="filter">Tampilkan transaksi<select id="filter"><option value="all">Semua transaksi</option><option value="in">Pemasukan</option><option value="out">Pengeluaran</option><option value="qris">Semua QRIS</option><option value="20000">QRIS di bawah Rp20.000</option><option value="100000">QRIS di bawah Rp100.000</option><option value="over20000">QRIS di atas Rp20.000</option><option value="over100000">QRIS di atas Rp100.000</option><option value="pulsa">Pulsa</option><option value="transfer">Transfer keluar</option></select></label>
+<label class="filter">Kelompokkan per<select id="unit"><option value="day">Harian</option><option value="week">Mingguan (Senin–Minggu)</option><option value="month" selected>Bulanan</option></select></label><label>Periode terpilih<select id="bucket"></select></label></div>
+</div>
+<div class="balance-grid"><div class="balance"><small>Total pengeluaran terpilih</small><strong id="total">—</strong></div>
+<div class="balance"><small>Total pendapatan terpilih</small><strong class="incoming" id="income">—</strong></div></div>
+<p id="count"></p>
 <section aria-labelledby="statsTitle"><h2 id="statsTitle">Statistik</h2>
 
 <ul id="groups" aria-label="Statistik per periode"></ul></section><h2 id="historyTitle">Riwayat transaksi</h2><ul id="rows" aria-label="Transaksi periode terpilih"></ul></section>

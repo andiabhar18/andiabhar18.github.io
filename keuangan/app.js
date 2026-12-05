@@ -28,7 +28,7 @@ let editingId = '';
 let editingVersion = 0;
 function witaInput(time) { return new Date(time + 8*3600000).toISOString().slice(0,16); }
 function resetManual() {
-  el('manualDelete').hidden = true;
+  el('manualTitle').textContent = 'Catat transaksi';
   editingId = '';
   editingVersion = 0;
   el('manualForm').reset();
@@ -38,8 +38,8 @@ function resetManual() {
 }
 function lock() {
   resetManual();
-  el('manualPanel').open = false;
-  el('manualPanel').hidden = true;
+  el('manualPanel').close();
+  el('manualAdd').hidden = true;
   revision++;
   session = null;
   forgetSession();
@@ -108,25 +108,20 @@ function render() {
     value.classList.toggle('incoming', incoming);
     value.textContent = (incoming ? '+' : '−') + rupiah(Math.abs(row.amount));
     description.append(when); item.append(description,value);
-    if (!el('manualPanel').hidden && row.editable === true) {
+    if (!el('manualAdd').hidden && row.editable === true) {
+      const actions = document.createElement('div');
+      actions.className = 'row-actions';
       const edit = document.createElement('button');
       edit.type = 'button';
       edit.textContent = 'Edit';
-      edit.onclick = () => {
-        if (el('manualSave').disabled) return;
-        el('manualDelete').hidden = false;
-        editingId = row.id;
-        editingVersion = row.version;
-        el('manualDirection').value = row.direction;
-        el('manualTime').value = witaInput(row.time);
-        el('manualName').value = row.name;
-        el('manualAmount').value = row.amount;
-        el('manualFeedback').textContent = '';
-        el('manualSave').textContent = 'Simpan perubahan';
-        el('manualPanel').open = true;
-        el('manualName').focus();
-      };
-      description.append(edit);
+      edit.onclick = () => openManual(row);
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.textContent = 'Hapus';
+      remove.className = 'remove';
+      remove.onclick = () => deleteManual(row,remove);
+      actions.append(edit,remove);
+      item.append(actions);
     }
     return item;
   }));
@@ -153,7 +148,7 @@ async function sync() {
     do {
       const result = await request({action:'list',session,start,end,page});
       if (current !== revision) return;
-      el('manualPanel').hidden = result.canEdit !== true;
+      el('manualAdd').hidden = result.canEdit !== true;
       for (const row of result.rows) found.set(row.id,row);
       if (result.syncing) status('Memperbarui database transaksi…');
       skipped += result.skipped;
@@ -169,23 +164,36 @@ async function sync() {
   }
 }
 resetManual();
-el('manualCancel').onclick = () => { resetManual(); el('manualPanel').open = false; };
-el('manualDelete').onclick = async () => {
-  if (!editingVersion || !confirm('Hapus transaksi manual ini?')) return;
-  const activeSession = session;
-  el('manualDelete').disabled = el('manualCancel').disabled = el('manualSave').disabled = true;
-  try {
-    await request({action:'manual.delete', session, id:editingId, version:editingVersion});
-    if (session !== activeSession) return;
-    resetManual();
-    el('manualFeedback').textContent = 'Transaksi dihapus.';
-    await sync();
-  } catch (error) {
-    if (activeSession === session) el('manualFeedback').textContent = error.message;
-  } finally {
-    el('manualDelete').disabled = el('manualCancel').disabled = el('manualSave').disabled = false;
+function openManual(row) {
+  if (el('manualAdd').hidden || el('manualSave').disabled) return;
+  resetManual();
+  if (row) {
+    editingId = row.id;
+    editingVersion = row.version;
+    el('manualTitle').textContent = 'Edit transaksi';
+    el('manualDirection').value = row.direction;
+    el('manualTime').value = witaInput(row.time);
+    el('manualName').value = row.name;
+    el('manualAmount').value = row.amount;
+    el('manualSave').textContent = 'Simpan perubahan';
   }
-};
+  el('manualPanel').showModal();
+  el('manualName').focus();
+}
+el('manualAdd').onclick = () => openManual();
+el('manualCancel').onclick = () => el('manualPanel').close();
+el('manualPanel').oncancel = event => { if (el('manualSave').disabled) event.preventDefault(); };
+async function deleteManual(row, button) {
+  if (button.disabled || !confirm('Hapus catatan “'+row.name+'” sebesar '+rupiah(row.amount)+'?')) return;
+  const activeSession = session;
+  button.disabled = true;
+  try {
+    await request({action:'manual.delete',session,id:row.id,version:row.version});
+    if (session === activeSession) await sync();
+  } catch (error) {
+    if (session === activeSession) status(error.message);
+  } finally { button.disabled = false; }
+}
 el('manualForm').onsubmit = async event => {
   event.preventDefault();
   const save = el('manualSave');
@@ -195,7 +203,7 @@ el('manualForm').onsubmit = async event => {
   const when = el('manualTime').value;
   const data = {action:'manual.save',session,id:editingId,version:editingVersion,when,
     direction:el('manualDirection').value,name:el('manualName').value.trim(),amount:el('manualAmount').valueAsNumber};
-  el('manualDelete').disabled = el('manualCancel').disabled = save.disabled = true;
+  el('manualCancel').disabled = save.disabled = true;
   try {
     await request(data);
     if (session !== activeSession) return;
@@ -207,11 +215,11 @@ el('manualForm').onsubmit = async event => {
     el('filter').value = 'all';
     preferredPeriod = String(groupRows([{time:Date.parse(when+':00+08:00'),amount:data.amount,direction:data.direction}],el('unit').value)[0].key);
     resetManual();
-    el('manualFeedback').textContent = 'Transaksi tersimpan.';
+    el('manualPanel').close();
     await sync();
   } catch (err) {
     if (activeSession === session) el('manualFeedback').textContent = err.message;
-  } finally { el('manualDelete').disabled = el('manualCancel').disabled = save.disabled = false; }
+  } finally { el('manualCancel').disabled = save.disabled = false; }
 };
 el('login').onsubmit = async event => {
   event.preventDefault();
