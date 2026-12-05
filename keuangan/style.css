@@ -112,3 +112,32 @@ progress::-webkit-progress-bar{background:var(--line)}progress::-webkit-progress
   #rows li { grid-template-columns:minmax(0,1fr) auto; }
   .controls #period label { min-width:0; }
 }
+
+/* The two totals share a baseline so the selected period is easy to compare. */
+#dashboard { padding-block: clamp(2rem, 5vw, 4rem); }
+.overview-head { margin-bottom: clamp(1.5rem, 3vw, 2.5rem); }
+.overview-head h1 { font-size: clamp(2.8rem, 6vw, 5rem); }
+.balance-grid { margin: 0; gap: clamp(.75rem, 2vw, 1.4rem); }
+.balance { align-content: start; border-color: #494239; background: linear-gradient(125deg, #27231e, var(--panel) 80%); }
+.balance:has(.incoming) { border-color: #36493f; background: linear-gradient(125deg, #1d2923, var(--panel) 80%); }
+.balance strong, #rows b, #groups b { font-variant-numeric: tabular-nums; }
+#count { margin: .75rem .15rem 1.8rem; font-size: .9rem; }
+.controls { background: var(--panel); }
+.controls label, #manualForm label { gap: .5rem; }
+.ledger-detail { display: grid; gap: 2rem; margin-top: clamp(2rem, 4vw, 3.25rem); }
+.ledger-detail section { min-width: 0; }
+#statsTitle, #historyTitle { margin: 0; padding-bottom: .75rem; border-bottom: 1px solid var(--line); font-size: clamp(1.5rem, 3vw, 2rem); }
+#rows li:last-child, #groups li:last-child { border-bottom: 0; }
+#rows li { align-items: start; }
+#rows small { font-size: .85rem; }
+.row-actions button { min-height: 2.75rem; }
+@media (min-width: 1120px) {
+  .ledger-detail { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: clamp(2rem, 4vw, 4rem); }
+}
+@media (max-width: 450px) {
+  .controls #period { grid-template-columns: minmax(0, 1fr); }
+  .controls #period button { grid-column: auto; }
+  .balance { padding: 1.1rem 1.25rem; }
+  #rows li { grid-template-columns: minmax(0, 1fr); }
+  #rows li > b { justify-self: start; }
+}
