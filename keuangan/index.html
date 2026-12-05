@@ -7,7 +7,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self' https://script.google.com https://*.googleusercontent.com; base-uri 'none'; form-action 'none'">
 <title>Keuangan — Andi Abhar</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&family=Space+Grotesk:wght@500;700&display=swap">
-<link rel="stylesheet" href="style.css?v=ledger-layout3"><script type="module" src="app.js?v=ledger-layout3"></script>
+<link rel="stylesheet" href="style.css?v=ledger-layout4"><script type="module" src="app.js?v=ledger-layout3"></script>
 </head>
 <body><header><div class="wrap nav"><a href="../portfolio/">Andi Abhar<span>.</span></a><button id="logout" hidden>Keluar</button></div></header>
 <main class="wrap">
@@ -29,16 +29,16 @@
 <label>Nominal (Rp)<input id="manualAmount" type="number" min="1" step="1" required></label>
 <div class="manual-actions"><button id="manualSave" class="primary">Simpan transaksi</button><button id="manualCancel" type="button">Batal</button></div>
 <p role="status" id="manualFeedback"></p></form></dialog>
+<div class="balance-grid"><div class="balance"><small>Total pengeluaran terpilih</small><strong id="total">—</strong></div>
+<div class="balance"><small>Total pendapatan terpilih</small><strong class="incoming" id="income">—</strong></div></div>
+<p id="count"></p>
 <div class="controls">
 <form id="period"><label>Dari<input type="date" id="start" required></label><label>Sampai<input type="date" id="end" required></label><button class="primary">Refresh</button></form>
 
 <div class="view-options"><label class="filter">Tampilkan transaksi<select id="filter"><option value="all">Semua transaksi</option><option value="in">Pemasukan</option><option value="out">Pengeluaran</option><option value="qris">Semua QRIS</option><option value="20000">QRIS di bawah Rp20.000</option><option value="100000">QRIS di bawah Rp100.000</option><option value="over20000">QRIS di atas Rp20.000</option><option value="over100000">QRIS di atas Rp100.000</option><option value="pulsa">Pulsa</option><option value="transfer">Transfer keluar</option></select></label>
 <label class="filter">Kelompokkan per<select id="unit"><option value="day">Harian</option><option value="week">Mingguan (Senin–Minggu)</option><option value="month" selected>Bulanan</option></select></label><label>Periode terpilih<select id="bucket"></select></label></div>
 </div>
-<div class="balance-grid"><div class="balance"><small>Total pengeluaran terpilih</small><strong id="total">—</strong></div>
-<div class="balance"><small>Total pendapatan terpilih</small><strong class="incoming" id="income">—</strong></div></div>
-<p id="count"></p>
-<section aria-labelledby="statsTitle"><h2 id="statsTitle">Statistik</h2>
+<div class="ledger-detail"><section aria-labelledby="statsTitle"><h2 id="statsTitle">Statistik</h2>
 
-<ul id="groups" aria-label="Statistik per periode"></ul></section><h2 id="historyTitle">Riwayat transaksi</h2><ul id="rows" aria-label="Transaksi periode terpilih"></ul></section>
+<ul id="groups" aria-label="Statistik per periode"></ul></section><section aria-labelledby="historyTitle"><h2 id="historyTitle">Riwayat transaksi</h2><ul id="rows" aria-label="Transaksi periode terpilih"></ul></section></div></section>
 <p id="status" role="status">Memuat…</p><noscript>Aktifkan JavaScript untuk membuka dashboard.</noscript></main></body></html>
