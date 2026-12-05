@@ -7,13 +7,18 @@ function doPost(event) {
     const body = JSON.parse(event.postData.contents);
     if (body.action === 'login') return json(login(body));
     const cache = CacheService.getScriptCache();
-    if (!/^[a-f0-9]{64}$/.test(body.session || '') || !cache.get('session.' + body.session)) return json({expired:true});
+    const role = /^[a-f0-9]{64}$/.test(body.session || '') && cache.get('session.' + body.session);
+    if (!role) return json({expired:true});
     if (body.action === 'logout') {
       cache.remove('session.' + body.session);
       return json({ok:true});
     }
+    if (body.action === 'manual.save') {
+      if (role !== 'editor') return json({error:'Akun ini hanya dapat melihat transaksi.'});
+      return json(saveManual(body));
+    }
     if (body.action !== 'list') return json({error:'Permintaan tidak valid.'});
-    return json(transactions(body));
+    return json(Object.assign(transactions(body), {canEdit:role === 'editor'}));
   } catch (_) {
     return json({error:'Sinkronisasi gagal. Periksa izin Gmail atau coba lagi nanti.'});
   }
@@ -31,15 +36,18 @@ function login(body) {
     let attempts = JSON.parse(props.getProperty('LOGIN_WINDOW') || '{"end":0,"count":0}');
     if (now >= attempts.end) attempts = {end:now + 600000,count:0};
     if (attempts.count >= 5) return {error:'Terlalu banyak percobaan. Coba lagi dalam 10 menit.'};
-    if (body.username !== username || body.password !== password) {
+    const editorName = props.getProperty('EDITOR_USER');
+    const editorPassword = props.getProperty('EDITOR_PASSWORD');
+    const editor = !!editorName && !!editorPassword && body.username === editorName && body.password === editorPassword;
+    if (!editor && (body.username !== username || body.password !== password)) {
       attempts.count++;
       props.setProperty('LOGIN_WINDOW', JSON.stringify(attempts));
       return {error:'Nama pengguna atau sandi salah.'};
     }
     props.deleteProperty('LOGIN_WINDOW');
     const session = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g,'');
-    CacheService.getScriptCache().put('session.' + session, '1', 21600);
-    return {session};
+    CacheService.getScriptCache().put('session.' + session, editor ? 'editor' : 'viewer', 21600);
+    return {session,canEdit:editor};
   } finally {
     lock.releaseLock();
   }
@@ -152,10 +160,40 @@ function transactions(body) {
     for (const entry of entries.concat(fresh)) {
       const [,received,ref,time,kind,direction,name,amount] = entry;
       if (!ref) { if (received >= start && received < end) skipped++; continue; }
-      if (time >= start && time < end) unique.set(String(ref),{id:String(ref),time,kind,direction,name,amount});
+      if (time >= start && time < end) unique.set(String(ref),{id:String(ref),time,kind,direction,name,amount,version:kind === 'Manual' ? received : undefined});
     }
     return {rows:[...unique.values()],skipped,next:''};
   } finally {
     lock.releaseLock();
   }
+}
+
+function saveManual(body) {
+  const ref = body.id;
+  const name = typeof body.name === 'string' ? body.name.trim() : '';
+  const time = Date.parse(body.when + ':00+08:00');
+  if (!/^manual:[a-f0-9-]{36}$/.test(ref) || !Number.isSafeInteger(body.version) || body.version < 0 ||
+      !['in','out'].includes(body.direction) || !name || name.length > 120 ||
+      !Number.isSafeInteger(body.amount) || body.amount <= 0 ||
+      !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(body.when) || !Number.isFinite(time) ||
+      new Date(time+28800000).toISOString().slice(0,16) !== body.when) return {error:'Periksa tanggal, keterangan, dan nominal.'};
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) return {error:'Database sedang digunakan. Coba simpan kembali.'};
+  try {
+    const id = PropertiesService.getScriptProperties().getProperty('LEDGER_ID');
+    if (!id) return {error:'Jalankan Refresh untuk menyiapkan database.'};
+    const api = Sheets.Spreadsheets.Values;
+    const all = api.get(id,'Transaksi!A:H',{valueRenderOption:'UNFORMATTED_VALUE'}).values || [];
+    const index = all.findIndex(row => row[2] === ref);
+    const old = all[index];
+    if (old && (old[0] !== ref || old[4] !== 'Manual')) return {error:'Hanya catatan manual yang dapat diedit.'};
+    if (old && old[3] === time && old[5] === body.direction && old[6] === name && old[7] === body.amount) return {ok:true};
+    if ((old ? old[1] : 0) !== body.version) return {error:'Catatan telah berubah. Refresh lalu buka kembali catatan.'};
+    const version = Math.max(Date.now(), body.version+1);
+    const data = {values:[[ref,version,ref,time,'Manual',body.direction,name,body.amount]]};
+    const opts = {valueInputOption:'RAW'};
+    if (old) api.update(data,id,'Transaksi!A'+(index+1)+':H'+(index+1),opts);
+    else api.append(data,id,'Transaksi!A:H',opts);
+    return {ok:true};
+  } finally { lock.releaseLock(); }
 }
