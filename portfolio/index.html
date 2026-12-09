@@ -594,7 +594,7 @@ body { isolation: isolate; }
 <p>Aplikasi email Anda akan terbuka dengan pesan yang sudah terisi. Kirim dari aplikasi tersebut.</p>
 </form></div></section>
 </main>
-<footer><div class="wrap"><span>© 2026 Andi Abhar</span><a href="#atas">Kembali ke atas ↑</a></div></footer>
+<footer><div class="wrap"><span>© 2026 Andi Abhar</span><span>Musik latar · <a href="https://www.epidemicsound.com/music/tracks/c6042e64-098f-47d6-82f0-f0ea715ca1fd/">Until Again — Beyza, courtesy of Epidemic Sound</a></span><a href="#atas">Kembali ke atas ↑</a></div></footer>
 <dialog id="player" aria-label="Pemutar video"><div class="stage"><video controls playsinline preload="none"></video><div class="tools"><button type="button" id="full">Layar penuh</button><button type="button" id="close" autofocus>Tutup ×</button></div></div></dialog>
 <script>
 const form = document.querySelector('#email-form');
@@ -612,7 +612,7 @@ const music = new Audio();
 music.loop = true;
 music.preload = 'none';
 music.volume = .35;
-music.src = '/portfolio/musik-latar.mp3';
+music.src = '/portfolio/musik-latar.mp3?v=until-again';
 const musicToggle = document.querySelector('.music-toggle');
 const musicLabel = musicToggle.querySelector('.music-label');
 const preferenceKey = 'portfolio.musik-latar';
