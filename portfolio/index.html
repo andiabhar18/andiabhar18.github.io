@@ -273,7 +273,7 @@ body { isolation: isolate; }
   box-shadow: 0 12px 34px #0004;
   backdrop-filter: blur(12px);
 }
-.section-dock a {
+.section-dock :is(a, .music-toggle) {
   display: grid;
   grid-template-columns: 1.2rem auto;
   align-items: center;
@@ -287,6 +287,9 @@ body { isolation: isolate; }
   transition: background-color .2s, color .2s;
 }
 .dock-icon { text-align: center; font: 1.12rem/1 system-ui, sans-serif; }
+.music-toggle { border: 0; background: transparent; font-family: inherit; text-align: left; cursor: pointer; }
+.music-toggle[aria-pressed="true"], .music-toggle:hover { color: var(--mint); }
+.music-toggle:focus-visible { outline: 2px solid var(--mint); }
 .section-dock a:hover,
 .section-dock a[aria-current] { color: var(--mint); background: #43341f9e; }
 .section-dock a[aria-current] .dock-icon { color: #ffdb88; }
@@ -301,11 +304,11 @@ body { isolation: isolate; }
     right: auto;
     bottom: max(.55rem, env(safe-area-inset-bottom));
     transform: translateX(-50%);
-    grid-template-columns: repeat(7, minmax(0,1fr));
+    grid-template-columns: repeat(8, minmax(0,1fr));
     width: min(23rem, calc(100% - .9rem));
     gap: .15rem;
   }
-  .section-dock a {
+  .section-dock :is(a, .music-toggle) {
     grid-template-columns: 1fr;
     justify-items: center;
     gap: .15rem;
@@ -407,7 +410,7 @@ body { isolation: isolate; }
     padding: .4rem;
     gap: .28rem;
   }
-  .section-dock a {
+  .section-dock :is(a, .music-toggle) {
     min-height: 3.2rem;
     padding-inline: .62rem;
     font-size: .94rem;
@@ -478,6 +481,7 @@ body { isolation: isolate; }
 <a href="#washilah"><span class="dock-icon" aria-hidden="true">≡</span><span>Tulisan</span></a>
 <a href="#galeri"><span class="dock-icon" aria-hidden="true">▧</span><span>Foto</span></a>
 <a href="#kontak"><span class="dock-icon" aria-hidden="true">✉</span><span>Kontak</span></a>
+<button type="button" class="music-toggle" aria-label="Musik latar" aria-pressed="false" title="Nyalakan musik"><span class="dock-icon" aria-hidden="true">♫</span><span class="music-label">Musik</span></button>
 </nav></div>
 </div></header>
 <main id="konten">
@@ -604,6 +608,44 @@ form.addEventListener('submit', event => {
 });
 
 const player = document.querySelector('#player');
+const music = new Audio();
+music.loop = true;
+music.preload = 'none';
+music.volume = .35;
+music.src = '/portfolio/musik-latar.mp3';
+const musicToggle = document.querySelector('.music-toggle');
+const musicLabel = musicToggle.querySelector('.music-label');
+const preferenceKey = 'portfolio.musik-latar';
+let musicEnabled = true;
+try { musicEnabled = localStorage.getItem(preferenceKey) !== 'off'; } catch {}
+function displayMusicState(playing) {
+  musicToggle.setAttribute('aria-pressed', String(playing));
+  musicToggle.title = playing ? 'Matikan musik' : 'Nyalakan musik';
+  musicLabel.textContent = playing ? 'Musik on' : 'Musik off';
+}
+function resumeMusic() {
+  if (musicEnabled && !player.open && !document.hidden && music.paused) {
+    music.play().catch(() => displayMusicState(!music.paused));
+  }
+}
+music.addEventListener('playing', () => displayMusicState(true));
+music.addEventListener('pause', () => displayMusicState(false));
+musicToggle.addEventListener('click', () => {
+  musicEnabled = music.paused;
+  try { localStorage.setItem(preferenceKey, musicEnabled ? 'on' : 'off'); } catch {}
+  if (musicEnabled) resumeMusic();
+  else music.pause();
+});
+// A first click can unlock sound when the browser blocks audible autoplay.
+document.addEventListener('click', event => {
+  if (!event.target.closest('.music-toggle, [data-video], #player')) resumeMusic();
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) music.pause();
+  else resumeMusic();
+});
+displayMusicState(false);
+resumeMusic();
 const stage = player.querySelector('.stage');
 const video = player.querySelector('video');
 let opener;
@@ -618,6 +660,7 @@ function fullscreen() {
 document.querySelectorAll('[data-video]').forEach(button => {
   button.addEventListener('click', () => {
     opener = button;
+    music.pause();
     video.poster = button.querySelector('img').src;
     video.src = button.dataset.video;
     player.showModal();
@@ -635,6 +678,7 @@ player.addEventListener('close', () => {
   video.load();
   document.body.style.overflow = '';
   opener?.focus({ preventScroll: true });
+  resumeMusic();
 });
 
 if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
