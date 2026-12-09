@@ -454,6 +454,11 @@ body { isolation: isolate; }
 .ai-play { position: absolute; right: .6rem; bottom: .6rem; display: grid; place-items: center; width: 2rem; aspect-ratio: 1; border-radius: 50%; color: var(--ink); background: #111115de; }
 .ai-film-name { margin-top: .55rem; font: 700 1.12rem/1.3 var(--heading); }
 .ai-edition { color: var(--muted); font-size: .86rem; }
+.ai-process { max-width: 68ch; margin: 0 0 2rem; }
+.ai-process p + p { margin-top: .8rem; }
+.ai-process details { margin-top: .85rem; }
+.ai-process summary { color: var(--mint); font-weight: 700; cursor: pointer; }
+.ai-process details p { margin-top: .7rem; color: var(--muted); }
 .ai-film:hover .ai-film-name, .ai-film:focus-visible .ai-film-name { color: var(--mint); }
 .ai-film:focus-visible { outline: 2px solid var(--mint); outline-offset: 4px; }
 </style>
@@ -506,6 +511,14 @@ body { isolation: isolate; }
 <section class="section" id="ai-video-editing" aria-labelledby="ai-heading">
   <div class="wrap">
     <div class="section-head"><h2 id="ai-heading">AI Video Editing</h2></div>
+    <div class="ai-process">
+      <p>Karya dalam portofolio ini mencakup film pendek, animasi, dan grafis bergerak. Saya memakai AI untuk mengembangkan gagasan visual dan menerjemahkan arahan adegan menjadi animasi. Dari naskah, saya menentukan apa yang perlu terlihat dalam setiap adegan, ke mana perhatian penonton diarahkan, dan kapan gambar atau suara perlu berganti.</p>
+      <details>
+        <summary>Bagaimana proses produksinya?</summary>
+        <p>Tekniknya mengikuti kebutuhan cerita. Untuk animasi berbasis kode, saya menggunakan Remotion agar gerak, teks, dan suara bisa diatur hingga hitungan frame. Untuk adegan tiga dimensi, Three.js memungkinkan saya menata ruang, memilih sudut kamera, dan mengatur jatuhnya cahaya. Pada animasi dua dimensi, saya bisa mengubah satu gerakan, seperti bentuk mulut saat berdialog, tanpa menggambar ulang seluruh adegan.</p>
+        <p>Saya menonton hasil render untuk menilai ritmenya. Kadang sebuah tatapan perlu ditahan sedikit lebih lama. Di bagian lain, musik perlu diturunkan agar satu kalimat terdengar utuh. Dari satu versi ke versi berikutnya, saya menyunting potongan gambar, menyelaraskan efek suara dengan aksi, dan memeriksa keterbacaan teks sebelum mengekspor video akhir.</p>
+      </details>
+    </div>
     <div class="ai-films">
       <button class="ai-film" type="button" data-video="/portfolio/ai-video/geser-sedikit-kak.mp4" aria-label="Putar Geser Sedikit Kak — Pose dan Tata Suara">
         <span class="ai-frame"><img src="/portfolio/ai-video/geser-sedikit-kak.jpg" alt="" loading="lazy"><span class="ai-play" aria-hidden="true">▶</span></span>
