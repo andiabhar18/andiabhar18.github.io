@@ -301,7 +301,7 @@ body { isolation: isolate; }
     right: auto;
     bottom: max(.55rem, env(safe-area-inset-bottom));
     transform: translateX(-50%);
-    grid-template-columns: repeat(6, minmax(0,1fr));
+    grid-template-columns: repeat(7, minmax(0,1fr));
     width: min(23rem, calc(100% - .9rem));
     gap: .15rem;
   }
@@ -447,6 +447,15 @@ body { isolation: isolate; }
     gap: .85rem;
   }
 }
+.ai-films { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 1.75rem 1.1rem; }
+.ai-film { display: grid; align-content: start; min-width: 0; padding: 0; border: 0; background: transparent; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.ai-frame { position: relative; overflow: hidden; width: 100%; aspect-ratio: 16 / 10; background: var(--surface); border-radius: .65rem; }
+.ai-frame img { width: 100%; height: 100%; object-fit: cover; }
+.ai-play { position: absolute; right: .6rem; bottom: .6rem; display: grid; place-items: center; width: 2rem; aspect-ratio: 1; border-radius: 50%; color: var(--ink); background: #111115de; }
+.ai-film-name { margin-top: .55rem; font: 700 1.12rem/1.3 var(--heading); }
+.ai-edition { color: var(--muted); font-size: .86rem; }
+.ai-film:hover .ai-film-name, .ai-film:focus-visible .ai-film-name { color: var(--mint); }
+.ai-film:focus-visible { outline: 2px solid var(--mint); outline-offset: 4px; }
 </style>
 </head>
 <body id="atas">
@@ -460,6 +469,7 @@ body { isolation: isolate; }
 <a href="#atas" aria-current="location"><span class="dock-icon" aria-hidden="true">⌂</span><span>Awal</span></a>
 <a href="#tentang"><span class="dock-icon" aria-hidden="true">◎</span><span>Tentang</span></a>
 <a href="#karya"><span class="dock-icon" aria-hidden="true">▷</span><span>Video</span></a>
+<a href="#ai-video-editing"><span class="dock-icon" aria-hidden="true">✦</span><span>Video AI</span></a>
 <a href="#washilah"><span class="dock-icon" aria-hidden="true">≡</span><span>Tulisan</span></a>
 <a href="#galeri"><span class="dock-icon" aria-hidden="true">▧</span><span>Foto</span></a>
 <a href="#kontak"><span class="dock-icon" aria-hidden="true">✉</span><span>Kontak</span></a>
@@ -493,6 +503,53 @@ body { isolation: isolate; }
 <button type="button" class="collage-video" data-tile="f" data-video="/reel-6.mp4" aria-label="Putar video 6"><span class="collage-thumb"><img src="/reel-6.jpg" alt="" width="720" height="405"></span><span class="collage-caption"><span class="collage-play" aria-hidden="true"></span><strong>Video 6</strong><time datetime="PT20S">0:20</time></span></button>
 </div>
 </div></section>
+<section class="section" id="ai-video-editing" aria-labelledby="ai-heading">
+  <div class="wrap">
+    <div class="section-head"><h2 id="ai-heading">AI Video Editing</h2></div>
+    <div class="ai-films">
+      <button class="ai-film" type="button" data-video="/portfolio/ai-video/geser-sedikit-kak.mp4" aria-label="Putar Geser Sedikit Kak — Pose dan Tata Suara">
+        <span class="ai-frame"><img src="/portfolio/ai-video/geser-sedikit-kak.jpg" alt="" loading="lazy"><span class="ai-play" aria-hidden="true">▶</span></span>
+        <span class="ai-film-name">Geser Sedikit Kak</span><span class="ai-edition">Pose dan Tata Suara</span>
+      </button>
+      <button class="ai-film" type="button" data-video="/portfolio/ai-video/setetes-untuk-tunas.mp4" aria-label="Putar Setetes untuk Tunas — Lip Sync">
+        <span class="ai-frame"><img src="/portfolio/ai-video/setetes-untuk-tunas.jpg" alt="" loading="lazy"><span class="ai-play" aria-hidden="true">▶</span></span>
+        <span class="ai-film-name">Setetes untuk Tunas</span><span class="ai-edition">Lip Sync</span>
+      </button>
+      <button class="ai-film" type="button" data-video="/portfolio/ai-video/tinta-whitechapel.mp4" aria-label="Putar Tinta Whitechapel — Edisi Baru">
+        <span class="ai-frame"><img src="/portfolio/ai-video/tinta-whitechapel.jpg" alt="" loading="lazy"><span class="ai-play" aria-hidden="true">▶</span></span>
+        <span class="ai-film-name">Tinta Whitechapel</span><span class="ai-edition">Edisi Baru</span>
+      </button>
+      <button class="ai-film" type="button" data-video="/portfolio/ai-video/masih-hafal.mp4" aria-label="Putar Masih Hafal — WA Galeri HD">
+        <span class="ai-frame"><img src="/portfolio/ai-video/masih-hafal.jpg" alt="" loading="lazy"><span class="ai-play" aria-hidden="true">▶</span></span>
+        <span class="ai-film-name">Masih Hafal</span><span class="ai-edition">WA Galeri HD</span>
+      </button>
+      <button class="ai-film" type="button" data-video="/portfolio/ai-video/melody-of-darkness.mp4" aria-label="Putar Melody of Darkness — Ketukan di Pintu">
+        <span class="ai-frame"><img src="/portfolio/ai-video/melody-of-darkness.jpg" alt="" loading="lazy"><span class="ai-play" aria-hidden="true">▶</span></span>
+        <span class="ai-film-name">Melody of Darkness</span><span class="ai-edition">Ketukan di Pintu</span>
+      </button>
+      <button class="ai-film" type="button" data-video="/portfolio/ai-video/andi-di-depan-nama.mp4" aria-label="Putar Andi di Depan Nama — Versi 3D">
+        <span class="ai-frame"><img src="/portfolio/ai-video/andi-di-depan-nama.jpg" alt="" loading="lazy"><span class="ai-play" aria-hidden="true">▶</span></span>
+        <span class="ai-film-name">Andi di Depan Nama</span><span class="ai-edition">Versi 3D</span>
+      </button>
+      <button class="ai-film" type="button" data-video="/portfolio/ai-video/bahaya-busur-makassar.mp4" aria-label="Putar Bahaya Busur Makassar — Epidemic Sound">
+        <span class="ai-frame"><img src="/portfolio/ai-video/bahaya-busur-makassar.jpg" alt="" loading="lazy"><span class="ai-play" aria-hidden="true">▶</span></span>
+        <span class="ai-film-name">Bahaya Busur Makassar</span><span class="ai-edition">Epidemic Sound</span>
+      </button>
+      <button class="ai-film" type="button" data-video="/portfolio/ai-video/jejak-di-perpustakaan.mp4" aria-label="Putar Jejak di Perpustakaan — Versi WhatsApp">
+        <span class="ai-frame"><img src="/portfolio/ai-video/jejak-di-perpustakaan.jpg" alt="" loading="lazy"><span class="ai-play" aria-hidden="true">▶</span></span>
+        <span class="ai-film-name">Jejak di Perpustakaan</span><span class="ai-edition">Versi WhatsApp</span>
+      </button>
+      <button class="ai-film" type="button" data-video="/portfolio/ai-video/hidup-tanpa-emosi.mp4" aria-label="Putar Hidup Tanpa Emosi — Serah Terima">
+        <span class="ai-frame"><img src="/portfolio/ai-video/hidup-tanpa-emosi.jpg" alt="" loading="lazy"><span class="ai-play" aria-hidden="true">▶</span></span>
+        <span class="ai-film-name">Hidup Tanpa Emosi</span><span class="ai-edition">Serah Terima</span>
+      </button>
+      <button class="ai-film" type="button" data-video="/portfolio/ai-video/pers-kampus.mp4" aria-label="Putar Pers Kampus — Motion">
+        <span class="ai-frame"><img src="/portfolio/ai-video/pers-kampus.jpg" alt="" loading="lazy"><span class="ai-play" aria-hidden="true">▶</span></span>
+        <span class="ai-film-name">Pers Kampus</span><span class="ai-edition">Motion</span>
+      </button>
+    </div>
+  </div>
+</section>
 <section class="section" id="washilah"><div class="wrap"><div class="section-head"><div><p class="eyebrow">Pers Mahasiswa UKM LIMA</p><h2>Tulisan di Washilah.</h2></div><p class="muted">Pilihan berita kampus, liputan cek fakta, dan opini pendidikan.</p></div><div class="stories">
 <a class="story" data-reveal href="https://washilah.com/2026/05/mengurai-benang-kusut-pendidikan-nasional-di-tengah-berbagai-janji-perubahan/"><img class="story-thumb" src="washilah-1.webp" alt="" loading="lazy"><div class="story-content"><span class="meta">OPINI · MEI 2026</span><h3>Mengurai Benang Kusut Pendidikan Nasional di Tengah Berbagai Janji Perubahan</h3><span class="arrow">Baca di Washilah →</span></div></a>
 <a class="story" data-reveal href="https://washilah.com/2026/01/jurusan-ilmu-hukum-fsh-uin-alauddin-resmi-raih-akreditasi-unggul/"><img class="story-thumb" src="washilah-2.webp" alt="" loading="lazy"><div class="story-content"><span class="meta">BERITA KAMPUS · JANUARI 2026</span><h3>Jurusan Ilmu Hukum FSH UIN Alauddin Resmi Raih Akreditasi Unggul</h3><span class="arrow">Baca di Washilah →</span></div></a>
