@@ -463,8 +463,8 @@ body { isolation: isolate; }
 .ai-process details p { margin-top: .7rem; color: var(--muted); }
 .ai-film:hover .ai-film-name, .ai-film:focus-visible .ai-film-name { color: var(--mint); }
 .ai-film:focus-visible { outline: 2px solid var(--mint); outline-offset: 4px; }
+.ai-film[id] { scroll-margin-top: 2rem; }
 .ai-feature {
-  scroll-margin-top: 2rem;
   align-content: stretch;
   border-radius: .65rem;
   overflow: hidden;
@@ -565,6 +565,10 @@ body { isolation: isolate; }
           <span>Saat mencari 23 sandera, Aidil mendengar bisikan di gudang kelima.</span>
           <small>Memuat adegan kekerasan grafis.</small>
         </span>
+      </button>
+      <button class="ai-film" id="gpt-astra-6-3" type="button" data-video="/portfolio/ai-video/gpt-astra-6-3.mp4" aria-label="Putar GPT Astra 6.3" aria-description="Iklan konsep 3D, 30 detik." aria-haspopup="dialog">
+        <span class="ai-frame"><img src="/portfolio/ai-video/gpt-astra-6-3.jpg" alt="" width="960" height="600" loading="lazy"><span class="ai-play" aria-hidden="true">▶</span></span>
+        <span class="ai-film-name">GPT Astra 6.3</span>
       </button>
       <button class="ai-film" type="button" data-video="/portfolio/ai-video/masih-hafal.mp4" aria-label="Putar Masih Hafal">
         <span class="ai-frame"><img src="/portfolio/ai-video/masih-hafal.jpg" alt="" loading="lazy"><span class="ai-play" aria-hidden="true">▶</span></span>
