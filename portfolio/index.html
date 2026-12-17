@@ -450,7 +450,7 @@ body { isolation: isolate; }
     gap: .85rem;
   }
 }
-.ai-films { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 1.75rem 1.1rem; }
+.ai-films { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 1.75rem 1.1rem; container-type: inline-size; }
 .ai-film { display: grid; align-content: start; min-width: 0; padding: 0; border: 0; background: transparent; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
 .ai-frame { position: relative; overflow: hidden; width: 100%; aspect-ratio: 16 / 10; background: var(--surface); border-radius: .65rem; }
 .ai-frame img { width: 100%; height: 100%; object-fit: cover; }
@@ -463,6 +463,34 @@ body { isolation: isolate; }
 .ai-process details p { margin-top: .7rem; color: var(--muted); }
 .ai-film:hover .ai-film-name, .ai-film:focus-visible .ai-film-name { color: var(--mint); }
 .ai-film:focus-visible { outline: 2px solid var(--mint); outline-offset: 4px; }
+.ai-feature {
+  scroll-margin-top: 2rem;
+  align-content: stretch;
+  border-radius: .65rem;
+  overflow: hidden;
+  background: linear-gradient(125deg, #22393b, #191c21);
+}
+.ai-feature .ai-frame { border-radius: 0; }
+.ai-feature img { object-position: 50% 10%; }
+.ai-feature .ai-play {
+  display: flex; gap: .55rem; padding: .35rem .75rem; width: auto;
+  aspect-ratio: auto; border-radius: 2rem; font-size: .85rem; font-weight: 800;
+}
+.ai-feature-copy { display: grid; align-content: center; gap: .45rem; padding: 1rem 1.15rem; font-size: .88rem; line-height: 1.5; }
+.ai-feature-copy .ai-film-name { margin: 0; font-size: 1.42rem; line-height: 1.1; letter-spacing: -.035em; }
+.ai-feature-copy .eyebrow { font-size: .69rem; }
+.ai-feature-copy small { color: var(--muted); font-size: .77rem; }
+.stage:fullscreen #full { display: none; }
+/* Keep the native captions near the 4:3 image on tall phones. */
+@media (orientation: portrait) {
+  .stage video[data-aspect="4:3"] { position: absolute; inset: 0; margin: auto; height: min(100%, calc(75vw + 11rem)); }
+}
+/* Two gallery columns and their gap. Keep the poster above the text on narrow screens. */
+@container (min-width: 31.1rem) {
+  .ai-feature { grid-column: span 2; grid-template-columns: 48% 1fr; }
+  .ai-feature .ai-frame { aspect-ratio: auto; min-height: 11.5rem; }
+  .ai-feature img { position: absolute; inset: 0; }
+}
 </style>
 </head>
 <body id="atas">
@@ -523,6 +551,21 @@ body { isolation: isolate; }
       </details>
     </div>
     <div class="ai-films">
+      <button class="ai-film ai-feature" id="puja-sang-blaspemir" type="button"
+              data-video="/portfolio/ai-video/puja-sang-blaspemir.mp4" data-aspect="4:3"
+              data-subtitles="/portfolio/ai-video/puja-sang-blaspemir.vtt"
+              aria-label="Putar Puja Sang Blaspemir" aria-describedby="blaspemir-info" aria-haspopup="dialog">
+        <span class="ai-frame">
+          <img src="/portfolio/ai-video/puja-sang-blaspemir.jpg" alt="" width="960" height="720" loading="lazy">
+          <span class="ai-play"><span aria-hidden="true">▶</span><time datetime="PT5M26.583S">5:26</time></span>
+        </span>
+        <span class="ai-feature-copy" id="blaspemir-info">
+          <span class="eyebrow">Animasi 3D · Horor</span>
+          <span class="ai-film-name">Puja Sang Blaspemir</span>
+          <span>Saat mencari 23 sandera, Aidil mendengar bisikan di gudang kelima.</span>
+          <small>Memuat adegan kekerasan grafis.</small>
+        </span>
+      </button>
       <button class="ai-film" type="button" data-video="/portfolio/ai-video/masih-hafal.mp4" aria-label="Putar Masih Hafal">
         <span class="ai-frame"><img src="/portfolio/ai-video/masih-hafal.jpg" alt="" loading="lazy"><span class="ai-play" aria-hidden="true">▶</span></span>
         <span class="ai-film-name">Masih Hafal</span>
@@ -660,8 +703,19 @@ document.querySelectorAll('[data-video]').forEach(button => {
   button.addEventListener('click', () => {
     opener = button;
     music.pause();
+    player.setAttribute('aria-label', button.querySelector('.ai-film-name')?.textContent || 'Pemutar video');
     video.poster = button.querySelector('img').src;
+    video.dataset.aspect = button.dataset.aspect || '';
     video.src = button.dataset.video;
+    if (button.dataset.subtitles) {
+      const track = document.createElement('track');
+      track.kind = 'subtitles';
+      track.label = 'Bahasa Indonesia';
+      track.srclang = 'id';
+      track.src = button.dataset.subtitles;
+      track.default = true;
+      video.append(track);
+    }
     player.showModal();
     document.body.style.overflow = 'hidden';
     video.play().catch(() => {});
@@ -670,14 +724,17 @@ document.querySelectorAll('[data-video]').forEach(button => {
 });
 document.querySelector('#full').addEventListener('click', fullscreen);
 document.querySelector('#close').addEventListener('click', () => player.close());
-player.addEventListener('close', () => {
-  if (document.fullscreenElement === stage) document.exitFullscreen().catch(() => {});
+player.addEventListener('close', async () => {
+  if (player.open) return;
   video.pause();
+  video.querySelector('track')?.remove();
   video.removeAttribute('src');
   video.load();
   document.body.style.overflow = '';
-  opener?.focus({ preventScroll: true });
   resumeMusic();
+  // The gallery cannot receive focus until the fullscreen stage has closed.
+  if (document.fullscreenElement === stage) await document.exitFullscreen().catch(() => {});
+  if (!player.open) opener?.focus({ preventScroll: true });
 });
 
 if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
